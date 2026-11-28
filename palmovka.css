@@ -271,3 +271,79 @@ button { font: inherit; }
   .header-actions { gap: 5px; }
   .header-actions > * { padding-inline: 8px; }
 }
+
+/* Discord footer interaction */
+.discord-launch {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  overflow: hidden;
+  pointer-events: none;
+}
+.discord-launch-logo {
+  position: absolute;
+  bottom: -62px;
+  left: 50%;
+  width: clamp(60px, 8vw, 82px);
+  height: auto;
+  filter: drop-shadow(0 3px 8px #20143e35);
+  transform: translate(-50%, calc(0px - var(--discord-lift, 0px)));
+  transition: transform .27s cubic-bezier(.22,.7,.26,1);
+}
+.discord-launch[data-state="peeking"] .discord-launch-logo {
+  transition-duration: .13s;
+}
+.discord-launch[data-state="bursting"] .discord-launch-logo { opacity: 0; }
+.discord-launch-particle {
+  position: absolute;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.discord-launch-particle:nth-of-type(3n) {
+  width: 8px;
+  height: 3px;
+}
+
+/* Page changes and feedback on navigation */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  main { view-transition-name: site-main; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(site-main) {
+    animation: page-out .18s ease-in both;
+  }
+  ::view-transition-new(site-main) {
+    animation: page-in .3s cubic-bezier(.2,.65,.3,1) both;
+  }
+
+  @supports not (at-rule(@view-transition)) {
+    main { animation: page-in .3s cubic-bezier(.2,.65,.3,1) both; }
+  }
+
+  .hero-copy { animation: opening-title .58s cubic-bezier(.2,.7,.25,1) both; }
+  .masthead nav a { transition: color .18s ease, text-underline-offset .18s ease; }
+  .masthead nav a:is(:hover, :focus-visible) { color: var(--violet-dark); text-underline-offset: .36em; }
+  .home-path:focus-visible .home-path-arrow { transform: translate(4px,-4px); }
+  .footer a[href^="https://discord.gg/"] { display: inline-block; transition: transform .2s ease, color .2s ease; }
+  .footer a[href^="https://discord.gg/"]:is(:hover, :focus-visible) {
+    color: var(--violet-dark);
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes page-out {
+  to { opacity: 0; transform: translateY(-7px); }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(11px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes opening-title {
+  from { opacity: .45; transform: translateY(11px); }
+}
