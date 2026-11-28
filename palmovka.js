@@ -243,6 +243,21 @@ for (const orbit of document.querySelectorAll('[data-model]')) {
   observer.observe(orbit);
 }
 
+const pageOrder = ['', 'games', 'assets', 'studio'];
+
+window.addEventListener('pagereveal', (event) => {
+  const activation = window.navigation?.activation;
+  if (!event.viewTransition?.types || !activation?.from?.url || !activation.entry?.url) return;
+
+  const pageIndex = (url) => {
+    const page = new URL(url).pathname.replace(/\/$/, '').split('/').pop().replace(/\.html$/, '');
+    return pageOrder.indexOf(page === 'index' ? '' : page);
+  };
+  const from = pageIndex(activation.from.url);
+  const to = pageIndex(activation.entry.url);
+  if (to >= 0 && from > to) event.viewTransition.types.add('book-backward');
+});
+
 function mountDiscordLaunch() {
   const invite = document.querySelector('.footer a[href^="https://discord.gg/"]');
   if (!invite || !Element.prototype.animate) return;
@@ -258,18 +273,8 @@ function mountDiscordLaunch() {
   logo.width = 65;
   logo.height = 48;
 
-  const openInvite = document.createElement('a');
-  openInvite.className = 'discord-launch-invite';
-  openInvite.href = invite.href;
-  openInvite.target = '_blank';
-  openInvite.rel = 'noopener';
-  openInvite.textContent = 'Open Discord invite ↗';
-  openInvite.dataset.en = openInvite.textContent;
-  openInvite.dataset.cs = 'Otevřít pozvánku na Discord ↗';
-  openInvite.hidden = true;
-  openInvite.addEventListener('click', () => { openInvite.hidden = true; });
-
-  effect.append(logo, openInvite);
+  effect.setAttribute('aria-hidden', 'true');
+  effect.append(logo);
   document.body.append(effect);
 
   const maximumStretch = 108;
@@ -299,10 +304,9 @@ function mountDiscordLaunch() {
     hasPulled = false;
     restorePage();
     for (const animation of animations.splice(0)) animation.cancel();
-    effect.replaceChildren(logo, openInvite);
+    effect.replaceChildren(logo);
     effect.dataset.state = 'idle';
     effect.style.removeProperty('--discord-peek');
-    openInvite.hidden = true;
   }
 
   function pullBy(delta) {
@@ -312,22 +316,10 @@ function mountDiscordLaunch() {
     const progress = stretch / maximumStretch;
     const peek = (1 - Math.exp(-distance / 5)) * (0.94 - 0.83 * progress);
     hasPulled = true;
-    openInvite.hidden = true;
     effect.dataset.state = 'pulling';
     document.body.classList.add('discord-stretching');
     document.body.style.setProperty('--discord-stretch', stretch + 'px');
     effect.style.setProperty('--discord-peek', peek * 100 + '%');
-  }
-
-  function openInNewTab() {
-    // Wheel events do not grant popup permission. Offer a real link if the browser blocks it.
-    const tab = window.open('about:blank', '_blank');
-    if (tab) {
-      tab.opener = null;
-      tab.location.replace(invite.href);
-    } else {
-      openInvite.hidden = false;
-    }
   }
 
   async function release() {
@@ -378,7 +370,7 @@ function mountDiscordLaunch() {
       }
       await Promise.all(animations.slice(1).map(animation => animation.finished));
       reset();
-      openInNewTab();
+      window.location.assign(invite.href);
     } catch {
       // Scrolling away, Escape, or leaving the page can cancel the running animations.
     }
@@ -389,7 +381,7 @@ function mountDiscordLaunch() {
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     if (event.deltaY < 0) {
-      if (hasPulled || !openInvite.hidden) reset();
+      if (hasPulled) reset();
       return;
     }
     if (!event.deltaY || touch || !atBottom()) return;
@@ -407,7 +399,7 @@ function mountDiscordLaunch() {
       touch = undefined;
       return;
     }
-    if (event.target.closest('button, input, select, textarea, .model-surface, .discord-launch-invite')) return;
+    if (event.target.closest('button, input, select, textarea, .model-surface')) return;
     if (hasPulled && !animations.length) reset();
     const { clientX, clientY } = event.touches[0];
     touch = { x: clientX, y: clientY, pulling: false };
@@ -440,7 +432,7 @@ function mountDiscordLaunch() {
   function syncScrollBoundary() {
     const atEnd = atBottom();
     root.classList.toggle('discord-at-end', atEnd && !reducedMotion.matches);
-    if (!atEnd && (hasPulled || !openInvite.hidden)) reset();
+    if (!atEnd && hasPulled) reset();
   }
 
   window.addEventListener('scroll', syncScrollBoundary, { passive: true });
@@ -453,6 +445,6 @@ function mountDiscordLaunch() {
   });
   syncScrollBoundary();
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && (hasPulled || !openInvite.hidden)) reset();
+    if (event.key === 'Escape' && hasPulled) reset();
   });
 }
