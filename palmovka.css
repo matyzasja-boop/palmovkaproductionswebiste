@@ -326,39 +326,79 @@ body > :is(.masthead, main, .footer) {
   width: 8px;
   height: 3px;
 }
-.discord-launch-invite {
-  position: absolute;
-  inset: max(16px, env(safe-area-inset-top)) auto auto 50%;
-  translate: -50% 0;
-  padding: 10px 15px;
-  border: 1px solid #7767ff;
-  border-radius: 9px;
-  color: var(--white);
-  background: var(--violet-dark);
-  box-shadow: 0 5px 18px #20143e35;
-  font-weight: 700;
-  text-align: center;
-  pointer-events: auto;
-}
-.discord-launch-invite:hover { text-decoration: underline; }
 
-/* Page changes and feedback on navigation */
+.roblox-section {
+  padding-block: clamp(40px, 6vw, 76px);
+  background: #e8e0fb;
+  border-top: 1px solid var(--rule);
+}
+.roblox-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: clamp(20px, 5vw, 64px);
+}
+.roblox-layout h2 {
+  color: var(--ink);
+  font: 800 clamp(2.3rem, 5vw, 4.5rem)/.94 var(--display);
+  letter-spacing: -.055em;
+}
+.roblox-games { margin: 0; padding: 0; list-style: none; border-top: 1px solid #cbbde5; }
+.roblox-game {
+  display: grid;
+  grid-template-columns: clamp(63px, 11vw, 96px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 22px);
+  padding: 14px 8px 14px 0;
+  border-bottom: 1px solid #cbbde5;
+}
+.roblox-game img { width: 100%; height: auto; border-radius: 8px; background: var(--paper); }
+.roblox-game h3 {
+  font: 800 clamp(1.21rem, 2.5vw, 1.8rem)/1.03 var(--display);
+  letter-spacing: -.035em;
+}
+.roblox-game-subtitle { display: block; margin-top: 3px; font-size: .76em; }
+.roblox-game-action { display: inline-block; margin-top: 8px; color: var(--violet-dark); font-size: .86rem; font-weight: 750; }
+.roblox-game-arrow { color: var(--violet-dark); font-size: 1.35rem; }
+.roblox-game:is(:hover, :focus-visible) .roblox-game-action { text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 720px) {
+  .roblox-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* Page turns and feedback on navigation */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 
   main { view-transition-name: site-main; }
+  ::view-transition { overflow: clip; }
   ::view-transition-old(root),
   ::view-transition-new(root) { animation: none; }
-  ::view-transition-old(site-main) {
-    animation: page-out .18s ease-in both;
-  }
+  ::view-transition-group(site-main) { animation-duration: .58s; }
+  ::view-transition-old(site-main),
   ::view-transition-new(site-main) {
-    animation: page-in .3s cubic-bezier(.2,.65,.3,1) both;
+    background: var(--paper);
+    mix-blend-mode: normal;
   }
+  ::view-transition-old(site-main) {
+    z-index: 1;
+    transform-origin: left center;
+    animation: book-turn-forward .58s cubic-bezier(.42,.08,.26,1) both;
+  }
+  html:active-view-transition-type(book-backward)::view-transition-old(site-main) {
+    transform-origin: right center;
+    animation-name: book-turn-backward;
+  }
+  ::view-transition-new(site-main) { animation: book-next-sheet .58s ease-out both; }
 
   @supports not (at-rule(@view-transition)) {
-    main { animation: page-in .3s cubic-bezier(.2,.65,.3,1) both; }
+    main {
+      transform-origin: left center;
+      animation: book-open-sheet .35s ease-out both;
+    }
   }
+  .roblox-game-arrow { transition: transform .2s ease-out; }
+  .roblox-game:is(:hover, :focus-visible) .roblox-game-arrow { transform: translate(3px,-3px); }
 
   .hero-copy { animation: opening-title .58s cubic-bezier(.2,.7,.25,1) both; }
   .masthead nav a { transition: color .18s ease, text-underline-offset .18s ease; }
@@ -371,12 +411,23 @@ body > :is(.masthead, main, .footer) {
   }
 }
 
-@keyframes page-out {
-  to { opacity: 0; transform: translateY(-7px); }
+@keyframes book-turn-forward {
+  from { transform: perspective(max(1200px, 125vw)) rotateY(0deg); }
+  78% { filter: brightness(.78); opacity: 1; }
+  to { transform: perspective(max(1200px, 125vw)) rotateY(-88deg); filter: brightness(.74); opacity: 0; }
 }
-@keyframes page-in {
-  from { opacity: 0; transform: translateY(11px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes book-turn-backward {
+  from { transform: perspective(max(1200px, 125vw)) rotateY(0deg); }
+  78% { filter: brightness(.78); opacity: 1; }
+  to { transform: perspective(max(1200px, 125vw)) rotateY(88deg); filter: brightness(.74); opacity: 0; }
+}
+@keyframes book-next-sheet {
+  from { filter: brightness(.86); }
+  to { filter: brightness(1); }
+}
+@keyframes book-open-sheet {
+  from { opacity: .42; transform: perspective(max(1200px, 125vw)) rotateY(-14deg); }
+  to { opacity: 1; transform: perspective(max(1200px, 125vw)) rotateY(0deg); }
 }
 @keyframes opening-title {
   from { opacity: .45; transform: translateY(11px); }
