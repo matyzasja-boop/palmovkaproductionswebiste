@@ -272,103 +272,78 @@ button { font: inherit; }
   .header-actions > * { padding-inline: 8px; }
 }
 
-/* Footer secret */
-.cat-launcher {
-  --cat-pull: 0px;
-  --cat-tension: 0;
-  display: grid;
-  justify-items: center;
-}
-.cat-launcher-scene {
+/* Discord footer interaction */
+.discord-launch {
   position: fixed;
+  inset: 0;
   z-index: 8;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  left: 50%;
-  width: 174px;
-  height: 134px;
-  transform: translateX(-50%);
-  opacity: 0;
+  overflow: hidden;
   pointer-events: none;
 }
-.cat-launcher[data-state="pulling"] .cat-launcher-scene,
-.cat-launcher[data-state="flying"] .cat-launcher-scene { opacity: 1; }
-.cat-launcher-card {
+.discord-launch-logo {
   position: absolute;
-  inset: 8px 0 0;
-  border: 1px solid #7865f3;
-  border-radius: 45px 45px 23px 23px;
-  background: var(--violet-dark);
-  box-shadow: 0 6px 24px #20143e50, inset 0 0 23px #5140ec;
-}
-.cat-launcher-band {
-  position: absolute;
-  top: 39px;
-  left: calc(50% - 36px);
-  height: 5px;
-  border-radius: 99px;
-  background: var(--yellow);
-  box-shadow: 0 0 8px rgb(255 243 108 / var(--cat-tension));
-  transform-origin: left center;
-}
-.cat-launcher-band + .cat-launcher-band { left: calc(50% + 36px); }
-.cat-launcher-cat {
-  position: absolute;
-  top: 9px;
+  bottom: -62px;
   left: 50%;
-  width: 52px;
-  height: 62px;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 4px #20143e80);
-  transform: translate(-50%, var(--cat-pull));
+  width: clamp(60px, 8vw, 82px);
+  height: auto;
+  filter: drop-shadow(0 3px 8px #20143e35);
+  transform: translate(-50%, calc(0px - var(--discord-lift, 0px)));
+  transition: transform .27s cubic-bezier(.22,.7,.26,1);
 }
-.cat-launcher-spark {
+.discord-launch[data-state="peeking"] .discord-launch-logo {
+  transition-duration: .13s;
+}
+.discord-launch[data-state="bursting"] .discord-launch-logo { opacity: 0; }
+.discord-launch-particle {
   position: absolute;
-  top: 41px;
   left: 50%;
-  width: 48px;
-  aspect-ratio: 1;
-  border: 2px solid var(--yellow);
-  border-radius: 50%;
-  opacity: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
 }
-.cat-launcher-button {
-  position: absolute;
-  z-index: 9;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  padding: 8px 14px;
-  border: 1px solid var(--violet-dark);
-  border-radius: 9px;
-  color: var(--white);
-  background: var(--violet-dark);
-  cursor: pointer;
+.discord-launch-particle:nth-of-type(3n) {
+  width: 8px;
+  height: 3px;
 }
-.cat-launcher-button:not(:focus-visible) {
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.footer:has(.cat-launcher) { position: relative; }
 
+/* Page changes and feedback on navigation */
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  main { view-transition-name: site-main; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none; }
+  ::view-transition-old(site-main) {
+    animation: page-out .18s ease-in both;
+  }
+  ::view-transition-new(site-main) {
+    animation: page-in .3s cubic-bezier(.2,.65,.3,1) both;
+  }
+
+  @supports not (at-rule(@view-transition)) {
+    main { animation: page-in .3s cubic-bezier(.2,.65,.3,1) both; }
+  }
+
   .hero-copy { animation: opening-title .58s cubic-bezier(.2,.7,.25,1) both; }
   .masthead nav a { transition: color .18s ease, text-underline-offset .18s ease; }
-  .masthead nav a:hover { text-underline-offset: .36em; }
-  .cat-launcher-scene { transition: opacity .17s ease; }
-  .cat-launcher[data-state="flying"] .cat-launcher-card,
-  .cat-launcher[data-state="flying"] .cat-launcher-band { animation: slingshot-fade .34s ease-out both; }
-  .cat-launcher[data-state="flying"] .cat-launcher-spark { animation: slingshot-spark .37s ease-out both; }
+  .masthead nav a:is(:hover, :focus-visible) { color: var(--violet-dark); text-underline-offset: .36em; }
+  .home-path:focus-visible .home-path-arrow { transform: translate(4px,-4px); }
+  .footer a[href^="https://discord.gg/"] { display: inline-block; transition: transform .2s ease, color .2s ease; }
+  .footer a[href^="https://discord.gg/"]:is(:hover, :focus-visible) {
+    color: var(--violet-dark);
+    transform: translateY(-2px);
+  }
 }
 
+@keyframes page-out {
+  to { opacity: 0; transform: translateY(-7px); }
+}
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(11px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @keyframes opening-title {
   from { opacity: .45; transform: translateY(11px); }
-}
-@keyframes slingshot-fade { to { opacity: 0; } }
-@keyframes slingshot-spark {
-  from { opacity: .8; transform: translate(-50%, -50%) scale(.4); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
 }
