@@ -273,6 +273,7 @@ function mountDiscordLaunch() {
   document.body.append(effect);
 
   const maximumStretch = 108;
+  const launchDistance = 305;
   const animations = [];
   let distance = 0;
   let stretch = 0;
@@ -288,7 +289,6 @@ function mountDiscordLaunch() {
   function restorePage() {
     document.body.classList.remove('discord-stretching');
     document.body.style.removeProperty('--discord-stretch');
-    document.body.style.removeProperty('--discord-page-shift');
   }
 
   function reset() {
@@ -316,7 +316,6 @@ function mountDiscordLaunch() {
     effect.dataset.state = 'pulling';
     document.body.classList.add('discord-stretching');
     document.body.style.setProperty('--discord-stretch', stretch + 'px');
-    document.body.style.setProperty('--discord-page-shift', '0 ' + -stretch + 'px');
     effect.style.setProperty('--discord-peek', peek * 100 + '%');
   }
 
@@ -333,7 +332,7 @@ function mountDiscordLaunch() {
 
   async function release() {
     clearTimeout(wheelRelease);
-    if (stretch < 5 || !atBottom() || !logo.naturalWidth) {
+    if (distance < launchDistance || !atBottom() || !logo.naturalWidth) {
       reset();
       return;
     }
@@ -438,11 +437,21 @@ function mountDiscordLaunch() {
     if (touch?.pulling) reset();
     touch = undefined;
   });
-  window.addEventListener('scroll', () => {
-    if ((hasPulled || !openInvite.hidden) && !atBottom()) reset();
-  }, { passive: true });
+  function syncScrollBoundary() {
+    const atEnd = atBottom();
+    root.classList.toggle('discord-at-end', atEnd && !reducedMotion.matches);
+    if (!atEnd && (hasPulled || !openInvite.hidden)) reset();
+  }
+
+  window.addEventListener('scroll', syncScrollBoundary, { passive: true });
+  window.addEventListener('resize', syncScrollBoundary);
+  window.addEventListener('pageshow', syncScrollBoundary);
   window.addEventListener('pagehide', reset);
-  reducedMotion.addEventListener('change', reset);
+  reducedMotion.addEventListener('change', () => {
+    reset();
+    syncScrollBoundary();
+  });
+  syncScrollBoundary();
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && (hasPulled || !openInvite.hidden)) reset();
   });

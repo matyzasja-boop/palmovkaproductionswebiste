@@ -273,12 +273,19 @@ button { font: inherit; }
 }
 
 /* Discord footer interaction */
-body > :is(.masthead, main, .footer) {
-  translate: var(--discord-page-shift, none);
-  transition: translate .42s cubic-bezier(.2,.72,.24,1.32);
+@property --discord-stretch {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
 }
-body.discord-stretching > :is(.masthead, main, .footer) {
-  transition: translate .085s ease-out;
+html.discord-at-end {
+  overscroll-behavior-y: none;
+  --discord-edge-overlap: 2px;
+}
+body { transition: --discord-stretch .42s cubic-bezier(.2,.72,.24,1.32); }
+body.discord-stretching { transition: --discord-stretch .085s ease-out; }
+body > :is(.masthead, main, .footer) {
+  translate: 0 min(0px, calc(-1 * var(--discord-stretch, 0px)));
 }
 .discord-launch {
   position: fixed;
@@ -291,11 +298,9 @@ body.discord-stretching > :is(.masthead, main, .footer) {
   content: '';
   position: absolute;
   inset: auto 0 0;
-  height: var(--discord-stretch, 0px);
-  background: linear-gradient(var(--yellow), #ffe78a);
-  transition: height .42s cubic-bezier(.2,.72,.24,1.32);
+  height: calc(max(0px, var(--discord-stretch, 0px)) + var(--discord-edge-overlap, 0px));
+  background: var(--yellow);
 }
-.discord-stretching .discord-launch::before { transition: height .085s ease-out; }
 .discord-launch-logo {
   position: absolute;
   top: calc(100% + env(safe-area-inset-bottom, 0px));
