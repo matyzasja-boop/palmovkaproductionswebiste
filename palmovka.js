@@ -49,6 +49,7 @@ languageToggle.addEventListener('click', () => {
   }
   renderLanguage();
 });
+mountSlingshot();
 languageToggle.hidden = false;
 renderLanguage();
 
@@ -240,4 +241,165 @@ for (const orbit of document.querySelectorAll('[data-model]')) {
     mountOrbit(orbit);
   }, { rootMargin: '200px 0px' });
   observer.observe(orbit);
+}
+
+function mountSlingshot() {
+  const footer = document.querySelector('.footer');
+  if (!footer || !Element.prototype.animate) return;
+
+  const launcher = document.createElement('div');
+  launcher.className = 'cat-launcher';
+  launcher.dataset.state = 'idle';
+  launcher.innerHTML = `
+    <div class="cat-launcher-scene" aria-hidden="true">
+      <div class="cat-launcher-card"></div>
+      <span class="cat-launcher-band"></span>
+      <span class="cat-launcher-band"></span>
+      <img class="cat-launcher-cat" src="media/cat-cutout.png" width="52" height="62" alt="">
+      <span class="cat-launcher-spark"></span>
+    </div>
+    <button class="cat-launcher-button" type="button" data-en="Launch the cat!" data-cs="Vystřelit kočku!">Launch the cat!</button>
+  `;
+  footer.append(launcher);
+
+  const cat = launcher.querySelector('.cat-launcher-cat');
+  const [leftBand, rightBand] = launcher.querySelectorAll('.cat-launcher-band');
+  const maxPull = 70;
+  let distance = 0;
+  let pull = 0;
+  let wheelRelease;
+  let touch;
+  let flight;
+
+  function atBottom() {
+    const page = document.scrollingElement;
+    return page.scrollHeight - page.clientHeight - page.scrollTop <= 2;
+  }
+
+  function drawPull(value) {
+    pull = value;
+    const drop = reducedMotion.matches ? 0 : pull;
+    launcher.style.setProperty('--cat-pull', drop + 'px');
+    launcher.style.setProperty('--cat-tension', pull / maxPull);
+    const rise = 7 + drop;
+    const angle = Math.atan2(rise, 36) * 180 / Math.PI;
+    const length = Math.hypot(36, rise) + 'px';
+    leftBand.style.width = rightBand.style.width = length;
+    leftBand.style.rotate = angle + 'deg';
+    rightBand.style.rotate = (180 - angle) + 'deg';
+  }
+
+  function reset() {
+    clearTimeout(wheelRelease);
+    touch = undefined;
+    if (flight) {
+      flight.cancel();
+      flight = undefined;
+    }
+    distance = 0;
+    launcher.dataset.state = 'idle';
+    drawPull(0);
+  }
+
+  function tug(dy) {
+    distance = Math.min(750, distance + dy);
+    launcher.dataset.state = 'pulling';
+    // A resistance curve gives the first few ticks more travel than the last ones.
+    drawPull(maxPull * (1 - Math.exp(-distance / 200)));
+  }
+
+  function release(strength = pull) {
+    clearTimeout(wheelRelease);
+    if (!atBottom() || strength < 8) {
+      reset();
+      return;
+    }
+
+    launcher.dataset.state = 'flying';
+    const power = strength / maxPull;
+    const height = Math.min(innerHeight * 0.78, 160 + power * innerHeight * 0.65);
+    const drift = Math.min(innerWidth * 0.32, 70 + power * 150);
+    const drop = pull;
+    const frames = reducedMotion.matches
+      ? [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }]
+      : [
+          { transform: `translate(-50%, ${drop}px) scale(1)`, offset: 0, easing: 'cubic-bezier(.14,.73,.2,1)' },
+          { transform: `translate(-50%, -${height * 0.45}px) rotate(7deg) scale(1.14)`, offset: 0.25, easing: 'ease-out' },
+          { transform: `translate(calc(-50% + ${drift}px), -${height}px) rotate(${35 + power * 48}deg) scale(.68)`, opacity: 1, offset: 0.75 },
+          { transform: `translate(calc(-50% + ${drift * 1.2}px), -${height * 0.85}px) rotate(${76 + power * 62}deg) scale(.46)`, opacity: 0 },
+        ];
+    drawPull(0);
+    const animation = cat.animate(frames, { duration: reducedMotion.matches ? 420 : 630 + power * 300 });
+    flight = animation;
+    animation.onfinish = () => {
+      if (flight === animation) reset();
+    };
+  }
+
+  window.addEventListener('wheel', (event) => {
+    if (event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    if (event.deltaY < 0 && launcher.dataset.state === 'pulling') reset();
+    if (touch || event.deltaY <= 0 || !atBottom()) return;
+
+    if (event.cancelable) event.preventDefault();
+    if (flight) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+    tug(Math.min(event.deltaY * unit, 110));
+    clearTimeout(wheelRelease);
+    wheelRelease = setTimeout(release, 170);
+  }, { passive: false });
+
+  window.addEventListener('touchstart', (event) => {
+    if (event.touches.length !== 1) {
+      if (touch) reset();
+      return;
+    }
+    if (event.target.closest('button, input, select, textarea, .model-surface')) return;
+    if (launcher.dataset.state === 'pulling') reset();
+    const { clientX, clientY } = event.touches[0];
+    touch = { x: clientX, y: clientY, pulling: false };
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (event) => {
+    if (!touch || event.touches.length !== 1 || event.defaultPrevented) return;
+    const { clientX, clientY } = event.touches[0];
+    const dy = touch.y - clientY;
+    const dx = Math.abs(touch.x - clientX);
+    touch.x = clientX;
+    touch.y = clientY;
+    if (!atBottom() || dx > Math.abs(dy)) return;
+    if (dy < 0 && touch.pulling) {
+      reset();
+      return;
+    }
+    if (dy <= 0 || flight) return;
+    if (event.cancelable) event.preventDefault();
+    touch.pulling = true;
+    tug(dy * 1.8);
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => {
+    if (touch?.pulling) release();
+    touch = undefined;
+  });
+  window.addEventListener('touchcancel', () => {
+    if (touch?.pulling) reset();
+    touch = undefined;
+  });
+
+  window.addEventListener('scroll', () => {
+    if (launcher.dataset.state !== 'idle' && !atBottom()) reset();
+  }, { passive: true });
+  window.addEventListener('blur', reset);
+  reducedMotion.addEventListener('change', reset);
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && launcher.dataset.state !== 'idle') reset();
+  });
+  launcher.querySelector('button').addEventListener('click', () => {
+    if (flight) return;
+    window.scrollTo({ top: document.scrollingElement.scrollHeight, behavior: 'instant' });
+    release(45);
+  });
+
+  drawPull(0);
 }

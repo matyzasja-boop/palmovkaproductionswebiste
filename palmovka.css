@@ -271,3 +271,104 @@ button { font: inherit; }
   .header-actions { gap: 5px; }
   .header-actions > * { padding-inline: 8px; }
 }
+
+/* Footer secret */
+.cat-launcher {
+  --cat-pull: 0px;
+  --cat-tension: 0;
+  display: grid;
+  justify-items: center;
+}
+.cat-launcher-scene {
+  position: fixed;
+  z-index: 8;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: 174px;
+  height: 134px;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+.cat-launcher[data-state="pulling"] .cat-launcher-scene,
+.cat-launcher[data-state="flying"] .cat-launcher-scene { opacity: 1; }
+.cat-launcher-card {
+  position: absolute;
+  inset: 8px 0 0;
+  border: 1px solid #7865f3;
+  border-radius: 45px 45px 23px 23px;
+  background: var(--violet-dark);
+  box-shadow: 0 6px 24px #20143e50, inset 0 0 23px #5140ec;
+}
+.cat-launcher-band {
+  position: absolute;
+  top: 39px;
+  left: calc(50% - 36px);
+  height: 5px;
+  border-radius: 99px;
+  background: var(--yellow);
+  box-shadow: 0 0 8px rgb(255 243 108 / var(--cat-tension));
+  transform-origin: left center;
+}
+.cat-launcher-band + .cat-launcher-band { left: calc(50% + 36px); }
+.cat-launcher-cat {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 52px;
+  height: 62px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px #20143e80);
+  transform: translate(-50%, var(--cat-pull));
+}
+.cat-launcher-spark {
+  position: absolute;
+  top: 41px;
+  left: 50%;
+  width: 48px;
+  aspect-ratio: 1;
+  border: 2px solid var(--yellow);
+  border-radius: 50%;
+  opacity: 0;
+}
+.cat-launcher-button {
+  position: absolute;
+  z-index: 9;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border: 1px solid var(--violet-dark);
+  border-radius: 9px;
+  color: var(--white);
+  background: var(--violet-dark);
+  cursor: pointer;
+}
+.cat-launcher-button:not(:focus-visible) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.footer:has(.cat-launcher) { position: relative; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy { animation: opening-title .58s cubic-bezier(.2,.7,.25,1) both; }
+  .masthead nav a { transition: color .18s ease, text-underline-offset .18s ease; }
+  .masthead nav a:hover { text-underline-offset: .36em; }
+  .cat-launcher-scene { transition: opacity .17s ease; }
+  .cat-launcher[data-state="flying"] .cat-launcher-card,
+  .cat-launcher[data-state="flying"] .cat-launcher-band { animation: slingshot-fade .34s ease-out both; }
+  .cat-launcher[data-state="flying"] .cat-launcher-spark { animation: slingshot-spark .37s ease-out both; }
+}
+
+@keyframes opening-title {
+  from { opacity: .45; transform: translateY(11px); }
+}
+@keyframes slingshot-fade { to { opacity: 0; } }
+@keyframes slingshot-spark {
+  from { opacity: .8; transform: translate(-50%, -50%) scale(.4); }
+  to { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
+}
