@@ -250,7 +250,6 @@ function mountDiscordLaunch() {
   const effect = document.createElement('div');
   effect.className = 'discord-launch';
   effect.dataset.state = 'idle';
-  effect.setAttribute('aria-hidden', 'true');
 
   const logo = document.createElement('img');
   logo.className = 'discord-launch-logo';
@@ -258,12 +257,26 @@ function mountDiscordLaunch() {
   logo.alt = '';
   logo.width = 65;
   logo.height = 48;
-  effect.append(logo);
+
+  const openInvite = document.createElement('a');
+  openInvite.className = 'discord-launch-invite';
+  openInvite.href = invite.href;
+  openInvite.target = '_blank';
+  openInvite.rel = 'noopener';
+  openInvite.textContent = 'Open Discord invite ↗';
+  openInvite.dataset.en = openInvite.textContent;
+  openInvite.dataset.cs = 'Otevřít pozvánku na Discord ↗';
+  openInvite.hidden = true;
+  openInvite.addEventListener('click', () => { openInvite.hidden = true; });
+
+  effect.append(logo, openInvite);
   document.body.append(effect);
 
-  const releasePoint = 175;
+  const maximumStretch = 108;
   const animations = [];
   let distance = 0;
+  let stretch = 0;
+  let hasPulled = false;
   let wheelRelease;
   let touch;
 
@@ -272,77 +285,104 @@ function mountDiscordLaunch() {
     return page.scrollHeight - page.clientHeight - page.scrollTop <= 2;
   }
 
+  function restorePage() {
+    document.body.classList.remove('discord-stretching');
+    document.body.style.removeProperty('--discord-stretch');
+    document.body.style.removeProperty('--discord-page-shift');
+  }
+
   function reset() {
     clearTimeout(wheelRelease);
     touch = undefined;
     distance = 0;
+    stretch = 0;
+    hasPulled = false;
+    restorePage();
     for (const animation of animations.splice(0)) animation.cancel();
-    effect.replaceChildren(logo);
+    effect.replaceChildren(logo, openInvite);
     effect.dataset.state = 'idle';
-    effect.style.removeProperty('--discord-lift');
+    effect.style.removeProperty('--discord-peek');
+    openInvite.hidden = true;
   }
 
-  function liftBy(delta) {
-    distance = Math.min(390, distance + delta);
-    const lift = 87 * (1 - Math.exp(-distance / 105));
-    effect.dataset.state = 'peeking';
-    effect.style.setProperty('--discord-lift', lift + 'px');
+  function pullBy(delta) {
+    distance = Math.max(0, Math.min(650, distance + delta));
+    // Each additional wheel tick or finger movement stretches the page a little less.
+    stretch = maximumStretch * distance / (distance + 135);
+    const progress = stretch / maximumStretch;
+    const peek = (1 - Math.exp(-distance / 5)) * (0.94 - 0.83 * progress);
+    hasPulled = true;
+    openInvite.hidden = true;
+    effect.dataset.state = 'pulling';
+    document.body.classList.add('discord-stretching');
+    document.body.style.setProperty('--discord-stretch', stretch + 'px');
+    document.body.style.setProperty('--discord-page-shift', '0 ' + -stretch + 'px');
+    effect.style.setProperty('--discord-peek', peek * 100 + '%');
+  }
+
+  function openInNewTab() {
+    // Wheel events do not grant popup permission. Offer a real link if the browser blocks it.
+    const tab = window.open('about:blank', '_blank');
+    if (tab) {
+      tab.opener = null;
+      tab.location.replace(invite.href);
+    } else {
+      openInvite.hidden = false;
+    }
   }
 
   async function release() {
     clearTimeout(wheelRelease);
-    if (distance < releasePoint || !atBottom() || !logo.naturalWidth) {
+    if (stretch < 5 || !atBottom() || !logo.naturalWidth) {
       reset();
       return;
     }
 
-    effect.dataset.state = 'flying';
     const current = getComputedStyle(logo).transform;
-    const peak = Math.round(effect.clientHeight * 0.35);
-    const rise = effect.clientHeight - peak + 62 - logo.offsetHeight / 2;
+    const strength = stretch / maximumStretch;
+    const height = logo.offsetTop + 1;
+    const speed = 1.1 + 4.8 * strength;
+    const duration = Math.round(Math.max(145, Math.min(720, height / speed)));
+    restorePage();
+    effect.dataset.state = 'flying';
     const flight = logo.animate([
       { transform: current },
-      { transform: `translate(-50%, -${rise}px)` },
-    ], { duration: 410, easing: 'cubic-bezier(.18,.71,.23,1)', fill: 'forwards' });
+      { transform: `translate(-50%, -${height}px)` },
+    ], { duration, easing: 'cubic-bezier(.29,.68,.55,1)', fill: 'forwards' });
     animations.push(flight);
 
     try {
       await flight.finished;
       effect.dataset.state = 'bursting';
-      const spread = Math.min(145, effect.clientWidth * 0.34);
+      const spread = Math.min(effect.clientWidth * 0.36, 76 + strength * 110);
       const debris = document.createDocumentFragment();
       const particles = Array.from({ length: 24 }, (_, index) => {
         const particle = document.createElement('span');
         particle.className = 'discord-launch-particle';
-        particle.style.top = peak + 'px';
+        particle.setAttribute('aria-hidden', 'true');
         particle.style.color = ['#5865f2', '#8c79f7', '#fff36c', '#ffb7d7'][index % 4];
         debris.append(particle);
         return particle;
       });
       effect.append(debris);
       for (const [index, particle] of particles.entries()) {
-        const angle = index * Math.PI * (3 - Math.sqrt(5));
-        const radius = spread * (0.45 + (index % 7) / 11);
+        const angle = Math.PI * (index + 0.5) / particles.length;
+        const radius = spread * (0.35 + (index % 7) / 9);
         const x = Math.cos(angle) * radius;
         const y = Math.sin(angle) * radius;
         const spin = index % 2 ? -165 : 165;
         animations.push(particle.animate([
-          { transform: 'translate(-50%, -50%) scale(.7)', opacity: 1 },
-          { transform: `translate(${x * 0.75}px, ${y * 0.85}px) rotate(${spin * 0.65}deg)`, opacity: 1, offset: 0.56 },
-          { transform: `translate(${x}px, ${y + 20}px) rotate(${spin}deg) scale(.25)`, opacity: 0 },
-        ], { duration: 410 + (index % 4) * 30, easing: 'ease-out', fill: 'forwards' }));
+          { transform: 'translate(-50%, 0) scale(.7)', opacity: 1 },
+          { transform: `translate(${x * 0.75}px, ${y * 0.68}px) rotate(${spin * 0.65}deg)`, opacity: 1, offset: 0.54 },
+          { transform: `translate(${x}px, ${y + 23}px) rotate(${spin}deg) scale(.25)`, opacity: 0 },
+        ], { duration: 385 + (index % 4) * 30, easing: 'ease-out', fill: 'forwards' }));
       }
       await Promise.all(animations.slice(1).map(animation => animation.finished));
       reset();
-      // Same-tab navigation works after wheel gestures and lets the visitor return with Back.
-      window.location.assign(invite.href);
+      openInNewTab();
     } catch {
-      // Scrolling away, Escape, or leaving the page cancels the running animation.
+      // Scrolling away, Escape, or leaving the page can cancel the running animations.
     }
-  }
-
-  function isPlaying() {
-    return animations.length > 0;
   }
 
   window.addEventListener('wheel', (event) => {
@@ -350,16 +390,16 @@ function mountDiscordLaunch() {
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
     if (event.deltaY < 0) {
-      if (distance) reset();
+      if (hasPulled || !openInvite.hidden) reset();
       return;
     }
     if (!event.deltaY || touch || !atBottom()) return;
 
     if (event.cancelable) event.preventDefault();
-    if (isPlaying()) return;
-    liftBy(Math.min(event.deltaY * unit, 92));
+    if (animations.length) return;
+    pullBy(Math.min(event.deltaY * unit, 112));
     clearTimeout(wheelRelease);
-    wheelRelease = setTimeout(release, 175);
+    wheelRelease = setTimeout(release, 155);
   }, { passive: false });
 
   window.addEventListener('touchstart', (event) => {
@@ -368,8 +408,8 @@ function mountDiscordLaunch() {
       touch = undefined;
       return;
     }
-    if (event.target.closest('button, input, select, textarea, .model-surface')) return;
-    if (distance && !isPlaying()) reset();
+    if (event.target.closest('button, input, select, textarea, .model-surface, .discord-launch-invite')) return;
+    if (hasPulled && !animations.length) reset();
     const { clientX, clientY } = event.touches[0];
     touch = { x: clientX, y: clientY, pulling: false };
   }, { passive: true });
@@ -381,16 +421,13 @@ function mountDiscordLaunch() {
     const dx = Math.abs(touch.x - clientX);
     touch.x = clientX;
     touch.y = clientY;
-    if (!atBottom() || dx > Math.abs(dy)) return;
-    if (dy < 0) {
-      if (touch.pulling || isPlaying()) reset();
-      return;
-    }
-    if (!dy) return;
+    if (!atBottom() || !dy || dx > Math.abs(dy)) return;
+    if (dy < 0 && (!touch.pulling || animations.length)) return;
+
     if (event.cancelable) event.preventDefault();
-    if (isPlaying()) return;
+    if (animations.length) return;
     touch.pulling = true;
-    liftBy(dy * 1.35);
+    pullBy(dy * 1.55);
   }, { passive: false });
 
   window.addEventListener('touchend', () => {
@@ -402,11 +439,11 @@ function mountDiscordLaunch() {
     touch = undefined;
   });
   window.addEventListener('scroll', () => {
-    if (distance && !atBottom()) reset();
+    if ((hasPulled || !openInvite.hidden) && !atBottom()) reset();
   }, { passive: true });
   window.addEventListener('pagehide', reset);
   reducedMotion.addEventListener('change', reset);
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && distance) reset();
+    if (event.key === 'Escape' && (hasPulled || !openInvite.hidden)) reset();
   });
 }
