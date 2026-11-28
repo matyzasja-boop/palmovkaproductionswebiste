@@ -273,6 +273,13 @@ button { font: inherit; }
 }
 
 /* Discord footer interaction */
+body > :is(.masthead, main, .footer) {
+  translate: var(--discord-page-shift, none);
+  transition: translate .42s cubic-bezier(.2,.72,.24,1.32);
+}
+body.discord-stretching > :is(.masthead, main, .footer) {
+  transition: translate .085s ease-out;
+}
 .discord-launch {
   position: fixed;
   inset: 0;
@@ -280,22 +287,29 @@ button { font: inherit; }
   overflow: hidden;
   pointer-events: none;
 }
+.discord-launch::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--discord-stretch, 0px);
+  background: linear-gradient(var(--yellow), #ffe78a);
+  transition: height .42s cubic-bezier(.2,.72,.24,1.32);
+}
+.discord-stretching .discord-launch::before { transition: height .085s ease-out; }
 .discord-launch-logo {
   position: absolute;
-  bottom: -62px;
+  top: calc(100% + env(safe-area-inset-bottom, 0px));
   left: 50%;
   width: clamp(60px, 8vw, 82px);
   height: auto;
   filter: drop-shadow(0 3px 8px #20143e35);
-  transform: translate(-50%, calc(0px - var(--discord-lift, 0px)));
-  transition: transform .27s cubic-bezier(.22,.7,.26,1);
-}
-.discord-launch[data-state="peeking"] .discord-launch-logo {
-  transition-duration: .13s;
+  transform: translate(-50%, calc(0% - var(--discord-peek, 0%)));
+  transition: transform .085s ease-out;
 }
 .discord-launch[data-state="bursting"] .discord-launch-logo { opacity: 0; }
 .discord-launch-particle {
   position: absolute;
+  top: 0;
   left: 50%;
   width: 6px;
   height: 6px;
@@ -307,6 +321,21 @@ button { font: inherit; }
   width: 8px;
   height: 3px;
 }
+.discord-launch-invite {
+  position: absolute;
+  inset: max(16px, env(safe-area-inset-top)) auto auto 50%;
+  translate: -50% 0;
+  padding: 10px 15px;
+  border: 1px solid #7767ff;
+  border-radius: 9px;
+  color: var(--white);
+  background: var(--violet-dark);
+  box-shadow: 0 5px 18px #20143e35;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: auto;
+}
+.discord-launch-invite:hover { text-decoration: underline; }
 
 /* Page changes and feedback on navigation */
 @media (prefers-reduced-motion: no-preference) {
