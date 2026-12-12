@@ -1,3 +1,14 @@
+# Keep repository metadata and development files out of public static assets.
+**/.git
+**/.git/**
+**/.gitignore
+**/.env
+**/.env.*
+**/.dev.vars
+**/.dev.vars.*
+**/node_modules
+**/.DS_Store
+
+# Keep Wrangler/project documentation private.
 wrangler.jsonc
-.gitignore
 README.md
