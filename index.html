@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <script>
+    const ua = navigator.userAgent;
+    window.mobileOrTablet = /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
+      || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)
+      || (matchMedia('(pointer: coarse)').matches && matchMedia('(max-width: 1366px)').matches);
+    if (window.mobileOrTablet) location.replace('palmovkaproductionswebiste-main/index.html');
+  </script>
   <title>Windows 7 | Logon</title>
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="style.css">
