@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="glow" x1="0" x2="1" y1="0" y2="0">
+      <stop stop-color="#ecffff" stop-opacity=".65"/><stop offset=".3" stop-color="#7bebff" stop-opacity=".16"/><stop offset=".64" stop-color="#83edff" stop-opacity=".03"/><stop offset="1" stop-color="#ddffff" stop-opacity=".68"/>
+    </linearGradient>
+    <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#b1edff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="leaf" x2="1" y2="1"><stop stop-color="#ffffd8"/><stop offset=".55" stop-color="#cdfb65"/><stop offset="1" stop-color="#4ab280"/></linearGradient>
+    <filter id="soft" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="fine"><feGaussianBlur stdDeviation="4"/></filter>
+    <path id="sweep" d="M-140 10C70 494 412 651 924 638S1494 370 1730 608"/>
+    <path id="vine" d="M-35 868C244 858 326 798 467 705C564 642 629 645 694 663"/>
+    <g id="blade"><path fill="url(#leaf)" d="M0 0Q-28-37-86-33Q-64-1 0 0"/><path fill="#fff" opacity=".42" d="M0 0Q-31-19-86-33Q-64-1 0 0"/></g>
+  </defs>
+  <path d="M-50 30C61 288 352 564 624 582Q165 412 83-50H-50Z" fill="url(#ice)" opacity=".35" filter="url(#soft)"/>
+  <path d="M-90 150C105 571 578 803 1206 547Q292 851-90 150" fill="url(#glow)" opacity=".44"/>
+  <path d="M-55-15Q162 484 752 632Q125 497-55 87" fill="url(#ice)" opacity=".23"/>
+  <g fill="none" stroke="url(#glow)">
+    <use href="#sweep" stroke-width="62" filter="url(#soft)" opacity=".47"/>
+    <use href="#sweep" stroke-width="3" opacity=".62"/>
+    <use href="#sweep" transform="translate(0 -7)" stroke-width="1.4"/>
+    <use href="#sweep" transform="translate(10 15)" stroke-width="10" filter="url(#fine)" opacity=".45"/>
+    <path stroke-width="2" opacity=".6" d="M-50 48C207 661 974 869 1606 382"/>
+    <path stroke-width="1.4" d="M-48 170C156 554 644 716 1121 579S1600 499 1690 570"/>
+    <path stroke-width="1.5" d="M-42 315C300 672 897 887 1693 391"/>
+    <path stroke-width="36" opacity=".64" filter="url(#soft)" d="M-33 917C381 768 1011 592 1645 565"/>
+    <path stroke-width="2" opacity=".63" d="M-38 908C409 717 1108 545 1650 590"/>
+  </g>
+  <path fill="url(#glow)" opacity=".39" d="M779 680Q1389 443 1680 536V623Q1459 463 779 680"/>
+  <g transform="translate(0 -30)" opacity=".84">
+    <g stroke="#e3ffff" stroke-linecap="round" fill="none">
+      <use href="#vine" stroke-width="2.5"/>
+      <use href="#vine" stroke-width="12" opacity=".32" filter="url(#fine)"/>
+      <path stroke-width="2" d="M288 811Q361 784 369 711Q375 643 434 640Q467 644 460 671Q450 687 439 670M376 757Q425 699 471 743Q482 761 466 768Q450 774 450 760M190 839Q308 778 291 685M322 794Q400 792 483 808T621 740"/>
+      <path stroke-width="1.4" d="M225 860Q366 762 454 683Q517 627 579 670M354 773Q410 821 511 828M320 797Q277 746 223 745Q177 745 193 780Q206 793 215 775"/>
+    </g>
+    <use href="#blade" transform="translate(292 706) rotate(43) scale(.97)"/>
+    <use href="#blade" transform="translate(289 750) rotate(-3) scale(.8)"/>
+    <use href="#blade" transform="translate(313 799) rotate(63) scale(.55)"/>
+    <use href="#blade" transform="translate(369 712) rotate(48) scale(.59)"/>
+    <use href="#blade" transform="translate(478 698) rotate(96) scale(.48)"/>
+    <use href="#blade" transform="translate(385 794) rotate(180) scale(.64)"/>
+    <use href="#blade" transform="translate(522 810) rotate(128) scale(.44)"/>
+    <path fill="#ebffff" d="M324 654Q284 621 300 590Q325 617 333 647Q349 604 389 602Q376 642 339 654Q356 658 359 680Q334 675 330 661Q307 675 293 658Z" opacity=".76"/>
+  </g>
+</svg>

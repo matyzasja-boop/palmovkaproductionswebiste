@@ -1,0 +1,32 @@
+/* Adapted from win7-ui 1.2.2, see win7-ui-1.2.2/LICENSE. */
+
+.winui-button {
+  color: #222;
+
+  &:disabled {
+    background: #f4f4f4;
+    border-color: #aeb2b5;
+    box-shadow: none;
+  }
+
+  &.round {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    min-width: unset;
+    padding: 0;
+  }
+}
+
+[type="search"] {
+  min-width: auto;
+}
+
+[aria-label="search"] {
+  border: 1px solid #8e8f8f;
+}
+
+.winui-progress > div {
+  width: var(--progress);
+  transition: width var(--transition) linear;
+}
